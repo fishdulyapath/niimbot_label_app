@@ -18,7 +18,7 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
   final _barcodeCtrl = TextEditingController();
   final _copiesCtrl = TextEditingController(text: '1');
 
-  LabelSize _size = LabelSize.mm40x30;
+  LabelSize _size = LabelSize.mm70x40;
   bool _showPreview = false;
   bool _isPrinting = false;
 

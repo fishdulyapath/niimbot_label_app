@@ -5,8 +5,9 @@
 /// Add/remove entries here as needed — everything else in the app reads
 /// from this enum, so it is the single place to edit label dimensions.
 enum LabelSize {
-  mm40x30(widthMm: 40, heightMm: 30),
+  mm70x40(widthMm: 70, heightMm: 40),
   mm50x30(widthMm: 50, heightMm: 30),
+  mm40x30(widthMm: 40, heightMm: 30),
   mm30x20(widthMm: 30, heightMm: 20);
 
   final double widthMm;
