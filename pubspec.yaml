@@ -1,0 +1,48 @@
+name: niimbot_label_app
+description: "Flutter Android app for printing labels to a NIIMBOT B31 printer over Bluetooth BLE."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.6
+
+  # --- NIIMBOT BLE printing --------------------------------------------------
+  # Primary package for talking to NIIMBOT printers over BLE.
+  # Officially documented models: B1, B21, D110, D11 (+ auto-detected "85+ models").
+  # B31 is NOT explicitly listed by the author as of writing this project.
+  # printer_service.dart wraps this package behind an adapter (PrinterAdapter)
+  # so that swapping to a different NIIMBOT package later only requires
+  # rewriting one file. See the TODO markers in printer_service.dart.
+  niim_blue_flutter: ^1.0.1
+
+  # Underlying BLE package used by niim_blue_flutter. Declared directly so we
+  # can reference its BluetoothDevice type (returned by listDevices()/scan())
+  # without depending on niim_blue_flutter to re-export it.
+  flutter_blue_plus: ^1.36.8
+
+  # --- State management --------------------------------------------------
+  provider: ^6.1.2
+
+  # --- Permissions --------------------------------------------------
+  permission_handler: ^11.3.1
+
+  # --- Label preview rendering (Widget -> PNG) --------------------------------------------------
+  screenshot: ^3.0.0
+
+  # --- Barcode rendering inside the label editor preview --------------------------------------------------
+  barcode_widget: ^2.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
