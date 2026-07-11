@@ -48,10 +48,6 @@ abstract class PrinterAdapter {
 /// or fall back to a different package (see pubspec.yaml comments) —
 /// only the contents of this class need to change, thanks to [PrinterAdapter].
 class NiimBlueAdapter implements PrinterAdapter {
-  /// NIIMBOT model id for the B31 (from the package's model registry). Used to
-  /// seed printer metadata when the printer doesn't report its own model.
-  static const int _b31ModelId = 5632;
-
   /// Label stock type sent on every print job.
   ///
   /// B31 reports "Print error 2 = lackPaper" when this doesn't match the roll
@@ -105,17 +101,6 @@ class NiimBlueAdapter implements PrinterAdapter {
       _client.setDevice(rawDevice);
     }
     await _client.connect();
-
-    // B31 doesn't answer the model-id query during connect, so modelId comes
-    // back null and printer metadata (crucially printheadPixels) is unavailable
-    // — the print task would then default to 384px and clip a 70mm (≈559px)
-    // label. Seed the B31 model id so getModelMetadata() resolves to the real
-    // 600px print head. Only do this when detection genuinely failed, so a
-    // printer that DOES report its model is left untouched.
-    if (_client.info.modelId == null) {
-      _client.info.modelId = _b31ModelId;
-      debugPrint('Seeded modelId=$_b31ModelId (B31) after failed auto-detect.');
-    }
 
     if (rawDevice is BluetoothDevice) {
       await _dumpGattTable(rawDevice);
@@ -201,31 +186,9 @@ class NiimBlueAdapter implements PrinterAdapter {
       for (var i = 0; i < copies; i++) {
         await task.printPage(page.toEncodedImage(), 1);
       }
-      await _waitForFinished(task);
+      await task.waitForFinished();
     } finally {
       _client.startHeartbeat();
-    }
-  }
-
-  /// Waits for the print job to physically complete.
-  ///
-  /// We deliberately do NOT use `task.waitForFinished()`: on B1PrintTask it
-  /// polls the printer status command (0xa3), which B31 never answers, and the
-  /// package's poller has a race that completes its Future twice — spamming
-  /// "Bad state: Future already completed". Instead we poll `printEnd()`
-  /// ourselves, strictly sequentially (no overlapping timers), which returns
-  /// true once the printer reports the job finished. The page data is already
-  /// sent by this point, so if the printer never confirms we simply stop after
-  /// a cap rather than hang or crash.
-  Future<void> _waitForFinished(niimbot.AbstractPrintTask task) async {
-    const maxAttempts = 20; // ~10s at 500ms spacing
-    for (var attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        if (await task.printEnd()) return; // printer confirmed finished
-      } catch (_) {
-        // No/late response — keep polling; the image was already transferred.
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 500));
     }
   }
 
