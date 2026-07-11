@@ -15,10 +15,15 @@ class LabelEditorScreen extends StatefulWidget {
 class _LabelEditorScreenState extends State<LabelEditorScreen> {
   final _productNameCtrl = TextEditingController();
   final _priceCtrl = TextEditingController();
+  final _packageUnitCtrl = TextEditingController(text: 'ลัง24');
+  final _unitPriceCtrl = TextEditingController();
+  final _unitNameCtrl = TextEditingController(text: 'ชิ้น');
+  final _dateCtrl = TextEditingController(text: '07/07/2569');
   final _barcodeCtrl = TextEditingController();
   final _copiesCtrl = TextEditingController(text: '1');
 
   LabelSize _size = LabelSize.mm70x40;
+  LabelFontSizes _fontSizes = const LabelFontSizes();
   bool _showPreview = false;
   bool _isPrinting = false;
 
@@ -26,6 +31,10 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
   void dispose() {
     _productNameCtrl.dispose();
     _priceCtrl.dispose();
+    _packageUnitCtrl.dispose();
+    _unitPriceCtrl.dispose();
+    _unitNameCtrl.dispose();
+    _dateCtrl.dispose();
     _barcodeCtrl.dispose();
     _copiesCtrl.dispose();
     super.dispose();
@@ -36,10 +45,19 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
     return LabelData(
       productName: _productNameCtrl.text,
       price: _priceCtrl.text,
+      packageUnit: _packageUnitCtrl.text,
+      unitPrice: _unitPriceCtrl.text,
+      unitName: _unitNameCtrl.text,
+      dateText: _dateCtrl.text,
       barcode: _barcodeCtrl.text,
       size: _size,
       copies: copies < 1 ? 1 : copies,
+      fontSizes: _fontSizes,
     );
+  }
+
+  void _updateFontSizes(LabelFontSizes value) {
+    setState(() => _fontSizes = value);
   }
 
   Future<void> _onPrint() async {
@@ -55,7 +73,8 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
     final printerService = context.read<PrinterService>();
     if (!printerService.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ยังไม่ได้เชื่อมต่อเครื่องพิมพ์ กรุณาเชื่อมต่อก่อน')),
+        const SnackBar(
+            content: Text('ยังไม่ได้เชื่อมต่อเครื่องพิมพ์ กรุณาเชื่อมต่อก่อน')),
       );
       return;
     }
@@ -94,7 +113,7 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
                 padding: const EdgeInsets.all(10),
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.12),
+                  color: Colors.orange.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(
@@ -121,12 +140,67 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _priceCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(
                 labelText: 'ราคา',
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _packageUnitCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'หน่วยแพ็ก',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _unitPriceCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: 'ราคาต่อหน่วย',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _unitNameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'หน่วยย่อย',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: _dateCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'วันที่',
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             TextField(
@@ -148,7 +222,8 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
                       border: OutlineInputBorder(),
                     ),
                     items: LabelSize.values
-                        .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
+                        .map((s) =>
+                            DropdownMenuItem(value: s, child: Text(s.label)))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setState(() => _size = v);
@@ -165,6 +240,103 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
                       labelText: 'จำนวน',
                       border: OutlineInputBorder(),
                     ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('ปรับขนาดตัวหนังสือ'),
+              subtitle: const Text('ใช้กับ preview และตอนพิมพ์จริง'),
+              children: [
+                _FontSizeSlider(
+                  label: 'หัวข้อ ราคา / Price',
+                  value: _fontSizes.priceLabel,
+                  min: 8,
+                  max: 18,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(priceLabel: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'ราคาหลัก',
+                  value: _fontSizes.mainPrice,
+                  min: 32,
+                  max: 64,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(mainPrice: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'หน่วยแพ็ก',
+                  value: _fontSizes.packageUnit,
+                  min: 10,
+                  max: 28,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(packageUnit: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'หัวข้อ Price/Unit',
+                  value: _fontSizes.unitLabel,
+                  min: 8,
+                  max: 18,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(unitLabel: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'ราคาต่อหน่วย',
+                  value: _fontSizes.unitPrice,
+                  min: 18,
+                  max: 40,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(unitPrice: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'หน่วยย่อย',
+                  value: _fontSizes.unitName,
+                  min: 10,
+                  max: 24,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(unitName: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'เลขใต้ QR',
+                  value: _fontSizes.barcodeText,
+                  min: 8,
+                  max: 18,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(barcodeText: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'วันที่',
+                  value: _fontSizes.dateText,
+                  min: 10,
+                  max: 24,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(dateText: value),
+                  ),
+                ),
+                _FontSizeSlider(
+                  label: 'รายละเอียดสินค้า',
+                  value: _fontSizes.description,
+                  min: 10,
+                  max: 26,
+                  onChanged: (value) => _updateFontSizes(
+                    _fontSizes.copyWith(description: value),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () => _updateFontSizes(const LabelFontSizes()),
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('รีเซ็ตมาตรฐาน'),
                   ),
                 ),
               ],
@@ -201,6 +373,52 @@ class _LabelEditorScreenState extends State<LabelEditorScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FontSizeSlider extends StatelessWidget {
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  const _FontSizeSlider({
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 4,
+          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        Expanded(
+          flex: 5,
+          child: Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: (max - min).round(),
+            label: value.round().toString(),
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: 36,
+          child: Text(
+            value.round().toString(),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
     );
   }
 }

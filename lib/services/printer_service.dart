@@ -36,17 +36,10 @@ abstract class PrinterAdapter {
 /// ---------------------------------------------------------------------------
 /// NiimBlueAdapter — implementation backed by `niim_blue_flutter`.
 /// ---------------------------------------------------------------------------
-/// NOTE on B31 support: as of writing this file, the package README lists
-/// B1 / B21 / D110 / D11 as explicitly tested models, with "85+ models" via
-/// auto-detection (`createPrintTask`). B31 is a label printer in the same
-/// family and is LIKELY supported by auto-detection, but has not been
-/// explicitly confirmed by the package author.
-///
-/// TODO(verify-B31): After wiring this up, test `client.createPrintTask()`
-/// against a real B31. If it returns null ("Printer model not detected"),
-/// check the package's GitHub issues / changelog for a B31-specific update,
-/// or fall back to a different package (see pubspec.yaml comments) —
-/// only the contents of this class need to change, thanks to [PrinterAdapter].
+/// NOTE on B31 support: `niim_blue_flutter` knows the B31 model metadata, but
+/// does not map B31/B3-series devices to a print task. The adapter therefore
+/// lets auto-detection work for supported models and falls back to [B1PrintTask]
+/// when the connected B31 returns no task.
 class NiimBlueAdapter implements PrinterAdapter {
   /// Label stock type sent on every print job.
   ///
@@ -85,7 +78,9 @@ class NiimBlueAdapter implements PrinterAdapter {
 
     return devices
         .map<PrinterDevice>((d) => PrinterDevice(
-              name: d.platformName.isNotEmpty ? d.platformName : 'NIIMBOT printer',
+              name: d.platformName.isNotEmpty
+                  ? d.platformName
+                  : 'NIIMBOT printer',
               id: d.remoteId.str,
               rawDevice: d,
             ))
@@ -151,8 +146,8 @@ class NiimBlueAdapter implements PrinterAdapter {
     _client.stopHeartbeat();
     _client.setPacketInterval(0);
 
-    const options = niimbot.PrintOptions(
-      totalPages: 1,
+    final options = niimbot.PrintOptions(
+      totalPages: copies,
       density: 3,
       // See [_labelType]: change that constant to match the loaded roll if the
       // printer rejects jobs with "Print error 2 = lackPaper".
@@ -197,27 +192,98 @@ class NiimBlueAdapter implements PrinterAdapter {
     final h = data.size.heightPx();
     final page = niimbot.PrintPage(w, h);
 
-    // Product name — bold, top of label.
+    final topSectionBottom = (h * 0.72).round();
+    final rightSectionLeft = (w * 0.63).round();
+    final lineThickness = w >= 500 ? 3 : 2;
+    final edge = lineThickness;
+    final leftWidth = rightSectionLeft - edge;
+    final rightWidth = w - rightSectionLeft - edge;
+    final topHeight = topSectionBottom - edge;
+    final fontSizes = data.fontSizes;
+
+    _addLabelGrid(
+      page,
+      width: w,
+      height: h,
+      topSectionBottom: topSectionBottom,
+      rightSectionLeft: rightSectionLeft,
+      thickness: lineThickness,
+      edge: edge,
+    );
+
+    // Left price panel.
     await page.addText(
-      data.productName,
+      'ราคา',
       niimbot.TextOptions(
-        x: w ~/ 2,
-        y: (h * 0.22).round(),
-        fontSize: 22,
+        x: edge + 12,
+        y: edge + 12,
+        fontSize: _font(fontSizes.priceLabel),
+        fontWeight: FontWeight.bold,
+      ),
+    );
+    await page.addText(
+      'Price',
+      niimbot.TextOptions(
+        x: edge + 12,
+        y: edge + 27,
+        fontSize: _font(fontSizes.priceLabel),
+        fontWeight: FontWeight.bold,
+      ),
+    );
+
+    final priceText = data.price.trim().isEmpty ? '0' : data.price.trim();
+    await page.addText(
+      priceText,
+      niimbot.TextOptions(
+        x: (leftWidth * 0.43).round(),
+        y: (topHeight * 0.38).round(),
+        fontSize: _font(fontSizes.mainPrice),
         fontWeight: FontWeight.bold,
         align: niimbot.HAlignment.center,
         vAlign: niimbot.VAlignment.middle,
       ),
     );
 
-    // Price — large, centered.
-    if (data.price.trim().isNotEmpty) {
+    if (data.packageUnit.trim().isNotEmpty) {
       await page.addText(
-        data.price,
+        data.packageUnit.trim(),
         niimbot.TextOptions(
-          x: w ~/ 2,
-          y: (h * 0.5).round(),
-          fontSize: 30,
+          x: (leftWidth * 0.64).round(),
+          y: (topHeight * 0.39).round(),
+          fontSize: _font(fontSizes.packageUnit),
+          fontWeight: FontWeight.bold,
+          vAlign: niimbot.VAlignment.middle,
+        ),
+      );
+    }
+
+    await page.addText(
+      'ราคา (มูล) ต่อหน่วย',
+      niimbot.TextOptions(
+        x: edge + 12,
+        y: (topHeight * 0.62).round(),
+        fontSize: _font(fontSizes.unitLabel),
+        fontWeight: FontWeight.bold,
+      ),
+    );
+    await page.addText(
+      'Price/Unit :',
+      niimbot.TextOptions(
+        x: edge + 12,
+        y: (topHeight * 0.70).round(),
+        fontSize: _font(fontSizes.unitLabel),
+        fontWeight: FontWeight.bold,
+      ),
+    );
+
+    final unitPrice = data.unitPrice.trim();
+    if (unitPrice.isNotEmpty) {
+      await page.addText(
+        unitPrice,
+        niimbot.TextOptions(
+          x: (leftWidth * 0.59).round(),
+          y: (topHeight * 0.80).round(),
+          fontSize: _font(fontSizes.unitPrice),
           fontWeight: FontWeight.bold,
           align: niimbot.HAlignment.center,
           vAlign: niimbot.VAlignment.middle,
@@ -225,24 +291,146 @@ class NiimBlueAdapter implements PrinterAdapter {
       );
     }
 
-    // Barcode/SKU — bottom of label.
-    if (data.barcode.trim().isNotEmpty) {
-      page.addBarcode(
-        data.barcode,
-        niimbot.BarcodeOptions(
-          encoding: niimbot.BarcodeEncoding.code128,
-          x: w ~/ 2,
-          y: (h * 0.82).round(),
-          width: (w * 0.85).round(),
-          height: (h * 0.28).round(),
+    if (data.unitName.trim().isNotEmpty) {
+      await page.addText(
+        data.unitName.trim(),
+        niimbot.TextOptions(
+          x: (leftWidth * 0.75).round(),
+          y: (topHeight * 0.81).round(),
+          fontSize: _font(fontSizes.unitName),
+          fontWeight: FontWeight.bold,
+          vAlign: niimbot.VAlignment.middle,
+        ),
+      );
+    }
+
+    // Right QR panel.
+    final barcode = data.barcode.trim();
+    if (barcode.isNotEmpty) {
+      final qrSize = (rightWidth * 0.48).round();
+      final qrCenterX = rightSectionLeft + (rightWidth / 2).round();
+      final qrCenterY = edge + (topHeight * 0.34).round();
+
+      page.addQR(
+        barcode,
+        niimbot.QROptions(
+          x: qrCenterX,
+          y: qrCenterY,
+          width: qrSize,
+          height: qrSize,
+          align: niimbot.HAlignment.center,
+          vAlign: niimbot.VAlignment.middle,
+          ecl: niimbot.QRErrorCorrection.medium,
+        ),
+      );
+
+      await page.addText(
+        barcode,
+        niimbot.TextOptions(
+          x: qrCenterX,
+          y: edge + (topHeight * 0.72).round(),
+          fontSize: _font(fontSizes.barcodeText),
           align: niimbot.HAlignment.center,
           vAlign: niimbot.VAlignment.middle,
         ),
       );
     }
 
+    if (data.dateText.trim().isNotEmpty) {
+      await page.addText(
+        data.dateText.trim(),
+        niimbot.TextOptions(
+          x: rightSectionLeft + (rightWidth / 2).round(),
+          y: edge + (topHeight * 0.83).round(),
+          fontSize: _font(fontSizes.dateText),
+          fontWeight: FontWeight.bold,
+          align: niimbot.HAlignment.center,
+          vAlign: niimbot.VAlignment.middle,
+        ),
+      );
+    }
+
+    // Bottom product description panel.
+    final descriptionLines = _splitDescription(data.productName);
+    final descriptionLineHeight = (fontSizes.description * 1.5).round();
+    for (var i = 0; i < descriptionLines.length; i++) {
+      await page.addText(
+        descriptionLines[i],
+        niimbot.TextOptions(
+          x: edge + 15,
+          y: topSectionBottom + 22 + (i * descriptionLineHeight),
+          fontSize: _font(fontSizes.description),
+          fontWeight: FontWeight.bold,
+        ),
+      );
+    }
+
     return page;
   }
+
+  void _addLabelGrid(
+    niimbot.PrintPage page, {
+    required int width,
+    required int height,
+    required int topSectionBottom,
+    required int rightSectionLeft,
+    required int thickness,
+    required int edge,
+  }) {
+    void line(int x, int y, int endX, int endY) {
+      page.addLine(
+        niimbot.LineOptions(
+          x: x,
+          y: y,
+          endX: endX,
+          endY: endY,
+          thickness: thickness,
+        ),
+      );
+    }
+
+    final right = width - edge - 1;
+    final bottom = height - edge - 1;
+
+    line(edge, edge, right, edge);
+    line(edge, bottom, right, bottom);
+    line(edge, edge, edge, bottom);
+    line(right, edge, right, bottom);
+    line(edge, topSectionBottom, right, topSectionBottom);
+    line(rightSectionLeft, edge, rightSectionLeft, topSectionBottom);
+  }
+
+  List<String> _splitDescription(String text) {
+    final value = text.trim();
+    if (value.isEmpty) {
+      return const ['ชื่อสินค้า'];
+    }
+
+    final normalized = value.replaceAll(RegExp(r'\s+'), ' ');
+    if (normalized.length <= 34) {
+      return [normalized];
+    }
+
+    final slashBreak = normalized.indexOf(' /');
+    if (slashBreak > 12 && slashBreak < normalized.length - 6) {
+      return [
+        normalized.substring(0, slashBreak + 1).trimRight(),
+        normalized.substring(slashBreak + 1).trimLeft(),
+      ];
+    }
+
+    var splitAt = normalized.lastIndexOf(' ', 34);
+    if (splitAt < 14) {
+      splitAt = 34;
+    }
+
+    return [
+      normalized.substring(0, splitAt).trimRight(),
+      normalized.substring(splitAt).trimLeft(),
+    ];
+  }
+
+  int _font(double value) => value.round();
 }
 
 /// Thrown when the connected hardware could not be matched to a known

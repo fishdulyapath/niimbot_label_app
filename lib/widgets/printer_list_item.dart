@@ -45,9 +45,8 @@ class PrinterListItem extends StatelessWidget {
             : FilledButton.tonal(
                 onPressed: isConnected ? onDisconnect : onConnect,
                 style: FilledButton.styleFrom(
-                  backgroundColor: isConnected
-                      ? Colors.red.withOpacity(0.1)
-                      : null,
+                  backgroundColor:
+                      isConnected ? Colors.red.withValues(alpha: 0.1) : null,
                   foregroundColor: isConnected ? Colors.red : null,
                 ),
                 child: Text(isConnected ? 'Disconnect' : 'Connect'),

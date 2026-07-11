@@ -15,7 +15,8 @@ enum LabelSize {
 
   const LabelSize({required this.widthMm, required this.heightMm});
 
-  String get label => '${widthMm.toStringAsFixed(0)}x${heightMm.toStringAsFixed(0)} mm';
+  String get label =>
+      '${widthMm.toStringAsFixed(0)}x${heightMm.toStringAsFixed(0)} mm';
 
   /// Converts mm to printer dots at the given DPI (NIIMBOT printers are
   /// commonly 203 DPI; B31 print head is 203 DPI per public teardown info).
@@ -29,34 +30,105 @@ enum LabelSize {
 class LabelData {
   final String productName;
   final String price;
+  final String packageUnit;
+  final String unitPrice;
+  final String unitName;
+  final String dateText;
   final String barcode; // barcode / SKU text
   final LabelSize size;
   final int copies;
+  final LabelFontSizes fontSizes;
 
   const LabelData({
     required this.productName,
     required this.price,
+    this.packageUnit = '',
+    this.unitPrice = '',
+    this.unitName = '',
+    this.dateText = '',
     required this.barcode,
     required this.size,
     this.copies = 1,
+    this.fontSizes = const LabelFontSizes(),
   });
 
   LabelData copyWith({
     String? productName,
     String? price,
+    String? packageUnit,
+    String? unitPrice,
+    String? unitName,
+    String? dateText,
     String? barcode,
     LabelSize? size,
     int? copies,
+    LabelFontSizes? fontSizes,
   }) {
     return LabelData(
       productName: productName ?? this.productName,
       price: price ?? this.price,
+      packageUnit: packageUnit ?? this.packageUnit,
+      unitPrice: unitPrice ?? this.unitPrice,
+      unitName: unitName ?? this.unitName,
+      dateText: dateText ?? this.dateText,
       barcode: barcode ?? this.barcode,
       size: size ?? this.size,
       copies: copies ?? this.copies,
+      fontSizes: fontSizes ?? this.fontSizes,
     );
   }
 
-  bool get isValid =>
-      productName.trim().isNotEmpty && copies > 0;
+  bool get isValid => productName.trim().isNotEmpty && copies > 0;
+}
+
+/// Print-side font sizes for the standard price label template.
+///
+/// Preview widgets scale these numbers down for screen display, while
+/// PrinterService sends them directly to NIIMBOT.
+class LabelFontSizes {
+  final double priceLabel;
+  final double mainPrice;
+  final double packageUnit;
+  final double unitLabel;
+  final double unitPrice;
+  final double unitName;
+  final double barcodeText;
+  final double dateText;
+  final double description;
+
+  const LabelFontSizes({
+    this.priceLabel = 13,
+    this.mainPrice = 48,
+    this.packageUnit = 18,
+    this.unitLabel = 12,
+    this.unitPrice = 28,
+    this.unitName = 15,
+    this.barcodeText = 11,
+    this.dateText = 16,
+    this.description = 16,
+  });
+
+  LabelFontSizes copyWith({
+    double? priceLabel,
+    double? mainPrice,
+    double? packageUnit,
+    double? unitLabel,
+    double? unitPrice,
+    double? unitName,
+    double? barcodeText,
+    double? dateText,
+    double? description,
+  }) {
+    return LabelFontSizes(
+      priceLabel: priceLabel ?? this.priceLabel,
+      mainPrice: mainPrice ?? this.mainPrice,
+      packageUnit: packageUnit ?? this.packageUnit,
+      unitLabel: unitLabel ?? this.unitLabel,
+      unitPrice: unitPrice ?? this.unitPrice,
+      unitName: unitName ?? this.unitName,
+      barcodeText: barcodeText ?? this.barcodeText,
+      dateText: dateText ?? this.dateText,
+      description: description ?? this.description,
+    );
+  }
 }

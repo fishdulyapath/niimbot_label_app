@@ -51,7 +51,9 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('ต้องการสิทธิ์ Bluetooth'),
         content: Text(
-          permanentlyDenied ? 'แอปถูกปฏิเสธสิทธิ์ Bluetooth/ตำแหน่งแบบถาวร กรุณาเปิดสิทธิ์ในหน้าตั้งค่าแอป' : 'แอปต้องการสิทธิ์ Bluetooth (และตำแหน่งบนบางรุ่น) เพื่อค้นหาเครื่องพิมพ์',
+          permanentlyDenied
+              ? 'แอปถูกปฏิเสธสิทธิ์ Bluetooth/ตำแหน่งแบบถาวร กรุณาเปิดสิทธิ์ในหน้าตั้งค่าแอป'
+              : 'แอปต้องการสิทธิ์ Bluetooth (และตำแหน่งบนบางรุ่น) เพื่อค้นหาเครื่องพิมพ์',
         ),
         actions: [
           TextButton(
@@ -127,7 +129,9 @@ class _HomeScreenState extends State<HomeScreen> {
             child: printerService.discovered.isEmpty
                 ? Center(
                     child: Text(
-                      isScanning ? 'กำลังค้นหาอุปกรณ์บลูทูธ...' : 'ยังไม่พบเครื่องพิมพ์ กด "ค้นหาเครื่องพิมพ์" เพื่อเริ่ม',
+                      isScanning
+                          ? 'กำลังค้นหาอุปกรณ์บลูทูธ...'
+                          : 'ยังไม่พบเครื่องพิมพ์ กด "ค้นหาเครื่องพิมพ์" เพื่อเริ่ม',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.grey),
                     ),
@@ -136,8 +140,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemCount: printerService.discovered.length,
                     itemBuilder: (context, index) {
                       final device = printerService.discovered[index];
-                      final isThisConnected = isConnected && printerService.connectedDevice?.id == device.id;
-                      final isThisBusy = _connectingId && _connectingDeviceId == device.id;
+                      final isThisConnected = isConnected &&
+                          printerService.connectedDevice?.id == device.id;
+                      final isThisBusy =
+                          _connectingId && _connectingDeviceId == device.id;
                       return PrinterListItem(
                         device: device,
                         isConnected: isThisConnected,
@@ -205,7 +211,7 @@ class _StatusBanner extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      color: color.withOpacity(0.12),
+      color: color.withValues(alpha: 0.12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [

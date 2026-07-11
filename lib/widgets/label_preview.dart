@@ -29,52 +29,221 @@ class LabelPreview extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: Colors.black87, width: 1.5),
+        border: Border.all(color: Colors.black87, width: 2),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            data.productName.isEmpty ? 'ชื่อสินค้า' : data.productName,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-              color: Colors.black,
+          Expanded(
+            flex: 72,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 63,
+                  child: _PricePanel(data: data),
+                ),
+                const VerticalDivider(
+                  width: 2,
+                  thickness: 2,
+                  color: Colors.black87,
+                ),
+                Expanded(
+                  flex: 37,
+                  child: _QrPanel(data: data),
+                ),
+              ],
             ),
           ),
-          if (data.price.trim().isNotEmpty)
-            Text(
-              data.price,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-                color: Colors.black,
-              ),
-            ),
-          if (data.barcode.trim().isNotEmpty)
-            SizedBox(
-              width: width * 0.85,
-              height: height * 0.28,
-              child: BarcodeWidget(
-                barcode: Barcode.code128(),
-                data: data.barcode,
-                drawText: true,
-                style: const TextStyle(fontSize: 8),
-                errorBuilder: (context, error) => Text(
-                  data.barcode,
-                  style: const TextStyle(fontSize: 10),
+          const Divider(height: 2, thickness: 2, color: Colors.black87),
+          Expanded(
+            flex: 28,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: Text(
+                  data.productName.isEmpty ? 'ชื่อสินค้า' : data.productName,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: _previewFont(data.fontSizes.description),
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                  ),
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
   }
 }
+
+class _PricePanel extends StatelessWidget {
+  final LabelData data;
+
+  const _PricePanel({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final unitPrice = data.unitPrice.trim();
+    final unitName = data.unitName.trim();
+    final fontSizes = data.fontSizes;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ราคา\nPrice',
+            style: TextStyle(
+              fontSize: _previewFont(fontSizes.priceLabel),
+              height: 0.95,
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    data.price.trim().isEmpty ? '0' : data.price.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: _previewFont(fontSizes.mainPrice),
+                      height: 0.95,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    data.packageUnit.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: _previewFont(fontSizes.packageUnit),
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Text(
+            'ราคา (มูล) ต่อหน่วย\nPrice/Unit :',
+            style: TextStyle(
+              fontSize: _previewFont(fontSizes.unitLabel),
+              height: 0.95,
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: RichText(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                text: TextSpan(
+                  style: const TextStyle(color: Colors.black),
+                  children: [
+                    TextSpan(
+                      text: unitPrice.isEmpty ? '0.00' : unitPrice,
+                      style: TextStyle(
+                        fontSize: _previewFont(fontSizes.unitPrice),
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    if (unitName.isNotEmpty)
+                      TextSpan(
+                        text: ' $unitName',
+                        style: TextStyle(
+                          fontSize: _previewFont(fontSizes.unitName),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QrPanel extends StatelessWidget {
+  final LabelData data;
+
+  const _QrPanel({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final barcode = data.barcode.trim();
+    final date = data.dateText.trim();
+    final fontSizes = data.fontSizes;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.contain,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: barcode.isEmpty
+                    ? const SizedBox.shrink()
+                    : BarcodeWidget(
+                        barcode: Barcode.qrCode(),
+                        data: barcode,
+                        drawText: false,
+                        errorBuilder: (context, error) => const SizedBox(),
+                      ),
+              ),
+            ),
+          ),
+          Text(
+            barcode.isEmpty ? 'Barcode' : barcode,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: _previewFont(fontSizes.barcodeText),
+              height: 1,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            date,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: _previewFont(fontSizes.dateText),
+              height: 1,
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+double _previewFont(double printFontSize) => printFontSize * 0.625;

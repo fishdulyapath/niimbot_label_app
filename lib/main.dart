@@ -46,8 +46,7 @@ void main() {
 
 /// The niim_blue_flutter heartbeat/info-poll timeouts we intentionally swallow.
 bool _isPrinterTimeout(Object error) =>
-    error is Exception &&
-    error.toString().contains('Timeout waiting response');
+    error is Exception && error.toString().contains('Timeout waiting response');
 
 class NiimbotLabelApp extends StatelessWidget {
   const NiimbotLabelApp({super.key});

@@ -23,8 +23,7 @@ class PrinterDevice {
   String toString() => 'PrinterDevice(name: $name, id: $id, rssi: $rssi)';
 
   @override
-  bool operator ==(Object other) =>
-      other is PrinterDevice && other.id == id;
+  bool operator ==(Object other) => other is PrinterDevice && other.id == id;
 
   @override
   int get hashCode => id.hashCode;
